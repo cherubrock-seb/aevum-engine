@@ -766,6 +766,25 @@ $(PROOF_REDUCE_POWER_TEST): tests/proof_reduce_power_test.cpp src/Proof.cpp src/
 		tests/proof_reduce_power_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
 		$(TEST_GC_LINK) -o $@
 
+# ProofSet::save() reads every proof point back in release builds and throws when it cannot be written (host only, no device)
+PROOF_SAVE_READBACK_TEST := build-tests/aevum-proof-save-readback-test
+.PHONY: test-proof-save-readback
+test-host: test-proof-save-readback
+test-proof-save-readback: $(PROOF_SAVE_READBACK_TEST)
+	$(PROOF_SAVE_READBACK_TEST)
+
+$(PROOF_SAVE_READBACK_TEST): tests/proof_save_readback_test.cpp src/Proof.cpp src/Proof.h src/File.cpp src/File.h src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -DNDEBUG -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/proof_save_readback_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
+		$(TEST_GC_LINK) -o $@
+
+# isPrimePRP() stops, and writes no checkpoint past it, when a proof residue cannot be written (source check, no device)
+.PHONY: test-proof-save-failed
+test-host: test-proof-save-failed
+test-proof-save-failed:
+	python3 tests/proof_save_failed_source_test.py
+
 # Gpu::saveProof() retries every failure, then lower powers; a failed proof does not lose the result (source check, no device)
 .PHONY: test-proof-crc-retry
 test-host: test-proof-crc-retry
