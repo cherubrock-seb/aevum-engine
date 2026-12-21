@@ -728,6 +728,12 @@ test-host: test-savefile-blocksize
 test-savefile-blocksize:
 	python3 tests/savefile_blocksize_source_test.py
 
+# isPrimePRP() scales checkStep down so short runs still get verified savefiles (source check, no device)
+.PHONY: test-prp-short-run-checkstep
+test-host: test-prp-short-run-checkstep
+test-prp-short-run-checkstep:
+	python3 tests/prp_short_run_checkstep_source_test.py
+
 # isPrimePRP() runs without a ProofSet when the proof power is 0 (source check, no device)
 .PHONY: test-proof-power-zero
 test-host: test-proof-power-zero
