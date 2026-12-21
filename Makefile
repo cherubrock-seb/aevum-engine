@@ -775,6 +775,17 @@ $(FILE_ERRORS_TEST): tests/file_errors_std_exception_test.cpp src/File.h src/Bac
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc -pthread tests/file_errors_std_exception_test.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp -o $@
 
+# A CycleFile unwound by an exception keeps the previous file (host only, no device)
+CYCLEFILE_UNWIND_TEST := build-tests/aevum-cyclefile-unwind-test
+.PHONY: test-cyclefile-unwind
+test-host: test-cyclefile-unwind
+test-cyclefile-unwind: $(CYCLEFILE_UNWIND_TEST)
+	$(CYCLEFILE_UNWIND_TEST)
+
+$(CYCLEFILE_UNWIND_TEST): tests/cyclefile_unwind_test.cpp src/CycleFile.h src/CycleFile.cpp src/File.h src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc -pthread tests/cyclefile_unwind_test.cpp src/CycleFile.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp -o $@
+
 # -dir naming a missing directory is reported, not an uncaught exception; needs the binary but no GPU.
 .PHONY: test-main-missing-dir
 test-host: test-main-missing-dir
