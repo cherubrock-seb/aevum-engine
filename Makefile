@@ -323,6 +323,18 @@ $(AUTOTUNE_CACHE_TEST): tests/runtime_autotune_cache_test.cpp src/RuntimeAutotun
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/runtime_autotune_cache_test.cpp src/RuntimeAutotune.cpp -o $@
 
 # tune.txt / config.txt: accept a last line with no final newline (worktodo stays strict)
+# A -tune timing that failed its check is never recorded (host only, no device)
+TUNE_FAILED_TIMING_TEST := build-tests/aevum-tune-failed-timing-test
+.PHONY: test-tune-failed-timing
+test-host: test-tune-failed-timing
+test-tune-failed-timing: $(TUNE_FAILED_TIMING_TEST)
+	$(TUNE_FAILED_TIMING_TEST)
+$(TUNE_FAILED_TIMING_TEST): tests/tune_failed_timing_test.cpp src/TuneEntry.h src/TuneEntry.cpp src/FFTConfig.cpp src/FFTConfig.h src/Args.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/tune_failed_timing_test.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/Args.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 UNTERMINATED_LINE_TEST := build-tests/aevum-unterminated-last-line-test
 .PHONY: test-unterminated-last-line
 test-host: test-unterminated-last-line
@@ -774,6 +786,17 @@ test-file-errors-std-exception: $(FILE_ERRORS_TEST)
 $(FILE_ERRORS_TEST): tests/file_errors_std_exception_test.cpp src/File.h src/Background.h src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc -pthread tests/file_errors_std_exception_test.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp -o $@
+
+# A CycleFile unwound by an exception keeps the previous file (host only, no device)
+CYCLEFILE_UNWIND_TEST := build-tests/aevum-cyclefile-unwind-test
+.PHONY: test-cyclefile-unwind
+test-host: test-cyclefile-unwind
+test-cyclefile-unwind: $(CYCLEFILE_UNWIND_TEST)
+	$(CYCLEFILE_UNWIND_TEST)
+
+$(CYCLEFILE_UNWIND_TEST): tests/cyclefile_unwind_test.cpp src/CycleFile.h src/CycleFile.cpp src/File.h src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc -pthread tests/cyclefile_unwind_test.cpp src/CycleFile.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp -o $@
 
 # -dir naming a missing directory is reported, not an uncaught exception; needs the binary but no GPU.
 .PHONY: test-main-missing-dir
