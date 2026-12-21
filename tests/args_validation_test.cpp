@@ -70,6 +70,19 @@ int main() {
   accepts("-maxAlloc 4G");
   accepts("-maxAlloc 512");
 
+  // -tune options: Tune::tune() ignores anything it does not recognise, so typos must be caught here.
+  accepts("-tune");
+  accepts("-tune noconfig,inplace,fp64,ntt,nofp32");
+  accepts("-tune quick=1,minexp=3000000,maxexp=5000000000");
+  accepts("-tune quick=10");
+  rejects("-tune fp46");
+  rejects("-tune minexponent=3000000");
+  rejects("-tune maxexp=5e9");
+  rejects("-tune minexp=");
+  rejects("-tune quick=abc");
+  rejects("-tune quick=0");
+  rejects("-tune quick=11");
+
   if (failures) { std::cerr << failures << " args validation test(s) failed\n"; return 1; }
   std::cout << "args validation: OK\n";
   return 0;
