@@ -739,6 +739,18 @@ string clDefines(const Args& args, cl_device_id id, FFTConfig fft, u32 widthRadi
     config["INPLACE"] = "0";
   }
 
+  // The PFA tailSquare kernels map their groups onto PFA_RADIX rows of WIDTH/2-1 binary lines and leave lines 0 and
+  // WIDTH/2 of each row to tailSquareZero, so they need the two-kernel launch.  With a single kernel the host launches
+  // H/2 groups and no zero kernel: the last groups land on row PFA_RADIX, past the end of the buffer, and the zero
+  // lines are never squared.  The PFA defaults are only try_emplace'd, so TAIL_KERNELS=0 or 2 can still
+  // arrive from -use, config.txt, a per-FFT line or AEVUM_PFA_USE; keep the requested width and use two kernels.
+  if (fft.isPfa() && tail_single_kernel) {
+    const u32 twoKernels = tail_single_wide ? 1 : 3;
+    log("Native PFA tailSquare requires two kernels; overriding requested TAIL_KERNELS=%u with %u.\n", twoKernels - 1, twoKernels);
+    tail_single_kernel = false;
+    config["TAIL_KERNELS"] = std::to_string(twoKernels);
+  }
+
   if (fft.shape.fft_type == FFT323161 && fft.isPfa() &&
       (!tail_single_wide || tail_single_kernel)) {
     log("Experimental FFT323161 PFA9 requires single-wide two-kernel tails; forcing TAIL_KERNELS=1.\n");
