@@ -34,6 +34,14 @@ struct BadHeaderError : std::runtime_error {
   explicit BadHeaderError(string n) : std::runtime_error("bad savefile header: " + n), name(std::move(n)) {}
 };
 
+// The header's exponent sizes the residue read that follows; a corrupt header must not be allowed to size it.
+void checkExponent(u64 got, u64 want, const string& header, const string& name) {
+  if (got != want) {
+    log("savefile header exponent %" PRIu64 " does not match %" PRIu64 ": \"%s\"\n", got, want, rstripNewline(header).c_str());
+    throw BadHeaderError{name};
+  }
+}
+
 bool startsWith(const string& s, const string& prefix) {
   return s.rfind(prefix, 0) == 0;
 }
@@ -90,7 +98,7 @@ fs::path findLast(fs::path dir, const string& prefix, const string& kind) {
   return path;
 }
 
-PRPState readState(const PRPState& dummy, File fi) {
+PRPState readState(const PRPState& expected, File fi) {
   u64 exponent{}, k{};
   u32 blockSize{}, nErrors{};
   u64 res64{};
@@ -99,11 +107,13 @@ PRPState readState(const PRPState& dummy, File fi) {
   string header = fi.readLine();
 
   if (sscanf(header.c_str(), PRP_v13, &exponent, &k, &blockSize, &res64, &nErrors, &elapsed) == 6) {
+    checkExponent(exponent, expected.exponent, header, fi.name);
     return {exponent, k, blockSize, res64, fi.readChecked<u32>(nWords(exponent)), nErrors, elapsed};
   }
 
   u32 crc{};
   if (sscanf(header.c_str(), PRP_v12, &exponent, &k, &blockSize, &res64, &nErrors, &crc) == 6) {
+    checkExponent(exponent, expected.exponent, header, fi.name);
     return {exponent, k, blockSize, res64, fi.readWithCRC<u32>(nWords(exponent), crc), nErrors, 0};
   }
 
@@ -111,18 +121,20 @@ PRPState readState(const PRPState& dummy, File fi) {
   throw BadHeaderError{fi.name};
 }
 
-LLState readState(const LLState& dummy, File fi) {
+LLState readState(const LLState& expected, File fi) {
   u64 exponent{}, k{};
   double elapsed{};
 
   string header = fi.readLine();
 
   if (sscanf(header.c_str(), LL_v13, &exponent, &k, &elapsed) == 3) {
+    checkExponent(exponent, expected.exponent, header, fi.name);
     return {exponent, k, fi.readChecked<u32>(nWords(exponent)), elapsed};
   }
 
   u32 crc{};
   if (sscanf(header.c_str(), LL_v1, &exponent, &k, &crc) == 3) {
+    checkExponent(exponent, expected.exponent, header, fi.name);
     return {exponent, k, fi.readWithCRC<u32>(nWords(exponent), crc), 0};
   }
 
@@ -228,7 +240,9 @@ State Saver<State>::load() {
 
     if (File fi{File::openRead(path)}; fi) {
       try {
-        State state = readState(State{}, std::move(fi));
+        State expected{};
+        expected.exponent = exponent;
+        State state = readState(expected, std::move(fi));
         assert(state.exponent == exponent);
         if (state.exponent == exponent) {
           return state;

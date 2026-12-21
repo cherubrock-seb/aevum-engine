@@ -734,6 +734,19 @@ test-host: test-prp-short-run-checkstep
 test-prp-short-run-checkstep:
 	python3 tests/prp_short_run_checkstep_source_test.py
 
+# Saver::load() rejects a savefile header naming another exponent before it sizes the residue read (host only, no device)
+SAVER_HEADER_EXPONENT_TEST := build-tests/aevum-saver-header-exponent-test
+.PHONY: test-saver-header-exponent
+test-host: test-saver-header-exponent
+test-saver-header-exponent: $(SAVER_HEADER_EXPONENT_TEST)
+	$(SAVER_HEADER_EXPONENT_TEST)
+
+$(SAVER_HEADER_EXPONENT_TEST): tests/saver_header_exponent_test.cpp src/Saver.cpp src/Saver.h src/CycleFile.cpp src/File.cpp src/File.h src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/saver_header_exponent_test.cpp src/Saver.cpp src/CycleFile.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 # isPrimePRP() runs without a ProofSet when the proof power is 0 (source check, no device)
 .PHONY: test-proof-power-zero
 test-host: test-proof-power-zero
