@@ -15,6 +15,8 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <set>
+#include <thread>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -120,6 +122,40 @@ int main() {
     require(!taskFrom("composite-ll", "Test=70198705\n"), "composite LL exponent is ignored");
     auto t = taskFrom("composite-skip", "PRP=N/A,1,2,124647913,-1,77,0\nPRP=N/A,1,2,124647911,-1,77,0\n");
     require(t && t->exponent == 124647911u, "a composite line does not block the next line");
+  }
+
+  // Workers in one process that start together must not claim the same task from the shared worktodo.txt.
+  {
+    const int nWorkers = 8;
+    for (int round = 0; round < 20; ++round) {
+      fs::path dir = root / "claim";
+      fs::remove_all(dir);
+      fs::create_directories(dir / "master");
+      const fs::path saved = fs::current_path();
+      fs::current_path(dir);
+      const u64 exps[] = {124647911, 118063003, 70198703, 100000007, 1000003, 2000003, 3000017, 4000037};
+      {
+        std::ofstream f(dir / "master" / "worktodo.txt", std::ios::binary);
+        for (u64 e : exps) { f << "PRP=N/A,1,2," << e << ",-1,77,0\n"; }
+      }
+      Args args(true);
+      args.masterDir = dir / "master";
+      std::vector<std::optional<Task>> got(nWorkers);
+      {
+        std::vector<std::thread> threads;
+        for (int i = 0; i < nWorkers; ++i) {
+          threads.emplace_back([&, i] { got[i] = Worktodo::getTask(args, i + 1); });
+        }
+        for (auto& t : threads) { t.join(); }
+      }
+      fs::current_path(saved);
+      std::set<u64> claimed;
+      for (auto& t : got) { if (t) { claimed.insert(t->exponent); } }
+      if (claimed.size() != size_t(nWorkers)) {
+        require(false, "each concurrent worker claims a different task");
+        break;
+      }
+    }
   }
 
   fs::remove_all(root);
