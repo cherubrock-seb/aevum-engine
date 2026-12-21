@@ -323,6 +323,18 @@ $(AUTOTUNE_CACHE_TEST): tests/runtime_autotune_cache_test.cpp src/RuntimeAutotun
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/runtime_autotune_cache_test.cpp src/RuntimeAutotune.cpp -o $@
 
 # tune.txt / config.txt: accept a last line with no final newline (worktodo stays strict)
+# A -tune timing that failed its check is never recorded (host only, no device)
+TUNE_FAILED_TIMING_TEST := build-tests/aevum-tune-failed-timing-test
+.PHONY: test-tune-failed-timing
+test-host: test-tune-failed-timing
+test-tune-failed-timing: $(TUNE_FAILED_TIMING_TEST)
+	$(TUNE_FAILED_TIMING_TEST)
+$(TUNE_FAILED_TIMING_TEST): tests/tune_failed_timing_test.cpp src/TuneEntry.h src/TuneEntry.cpp src/FFTConfig.cpp src/FFTConfig.h src/Args.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/tune_failed_timing_test.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/Args.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 UNTERMINATED_LINE_TEST := build-tests/aevum-unterminated-last-line-test
 .PHONY: test-unterminated-last-line
 test-host: test-unterminated-last-line

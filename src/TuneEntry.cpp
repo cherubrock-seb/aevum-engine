@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cctype>
 #include <cinttypes>
+#include <cmath>
 #include <string>
 #include <sstream>
 
@@ -97,6 +98,7 @@ std::string normalizeNativeAevumTuneSpec(const std::string& input,
 
 // Returns whether *results* was updated.
 bool TuneEntry::update(vector<TuneEntry>& results) const {
+  if (!std::isfinite(cost)) { return false; }   // a failed timing (see Gpu::timePRP) must never be recorded
   u64 maxExp = fft.maxExp();
   [[maybe_unused]] bool didErase = false;
 
