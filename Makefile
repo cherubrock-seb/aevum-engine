@@ -322,6 +322,18 @@ $(AUTOTUNE_CACHE_TEST): tests/runtime_autotune_cache_test.cpp src/RuntimeAutotun
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/runtime_autotune_cache_test.cpp src/RuntimeAutotune.cpp -o $@
 
+# Args::parse rejects option values that would crash or be silently ignored later
+ARGS_VALIDATION_TEST := build-tests/aevum-args-validation-test
+.PHONY: test-args-validation
+test-host: test-args-validation
+test-args-validation: $(ARGS_VALIDATION_TEST)
+	$(ARGS_VALIDATION_TEST)
+$(ARGS_VALIDATION_TEST): tests/args_validation_test.cpp src/Args.cpp src/Args.h src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/args_validation_test.cpp src/Args.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 # Standalone worktodo.txt parsing and task selection (Worktodo.cpp)
 WORKTODO_TEST := build-tests/aevum-worktodo-test
 .PHONY: test-worktodo
