@@ -114,6 +114,14 @@ int main() {
     }
   }
 
+  // A composite exponent in an assignment line is ignored, not run as the previous prime under its AID.
+  {
+    require(!taskFrom("composite-prp", "PRP=N/A,1,2,124647913,-1,77,0\n"), "composite PRP exponent is ignored");
+    require(!taskFrom("composite-ll", "Test=70198705\n"), "composite LL exponent is ignored");
+    auto t = taskFrom("composite-skip", "PRP=N/A,1,2,124647913,-1,77,0\nPRP=N/A,1,2,124647911,-1,77,0\n");
+    require(t && t->exponent == 124647911u, "a composite line does not block the next line");
+  }
+
   fs::remove_all(root);
   if (failures) { std::cerr << failures << " worktodo test(s) failed\n"; return 1; }
   std::cout << "worktodo: OK\n";

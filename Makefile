@@ -328,10 +328,10 @@ WORKTODO_TEST := build-tests/aevum-worktodo-test
 test-host: test-worktodo
 test-worktodo: $(WORKTODO_TEST)
 	$(WORKTODO_TEST)
-$(WORKTODO_TEST): tests/worktodo_test.cpp src/Worktodo.cpp src/Worktodo.h src/Task.h src/Args.cpp src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp
+$(WORKTODO_TEST): tests/worktodo_test.cpp src/Worktodo.cpp src/Primes.cpp src/Worktodo.h src/Task.h src/Args.cpp src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
-		tests/worktodo_test.cpp src/Worktodo.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/Args.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		tests/worktodo_test.cpp src/Worktodo.cpp src/Primes.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/Args.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
 		$(TEST_GC_LINK) -o $@
 
 # tune.txt / config.txt: accept a last line with no final newline (worktodo stays strict)
