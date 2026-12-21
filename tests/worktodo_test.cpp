@@ -18,6 +18,9 @@
 #include <set>
 #include <thread>
 #include <vector>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -179,6 +182,35 @@ int main() {
     require(t && t->exponent == 1257787u, "AUTO: an exponent too large for every FFT is skipped");
     t = taskFrom("auto-ok", next);
     require(t && t->exponent == 1257787u, "AUTO: a runnable exponent is kept");
+  }
+
+  // A missing worktodo file is "no work"; one that exists but cannot be read is an error, not an empty queue.
+  {
+    fs::path dir = root / "missing";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const fs::path saved = fs::current_path();
+    fs::current_path(dir);
+    Args args(true);
+    bool missingIsNoWork = false;
+    try { missingIsNoWork = !Worktodo::getTask(args, 0); } catch (...) {}
+    fs::current_path(saved);
+    require(missingIsNoWork, "a missing worktodo file is no work");
+#ifndef _WIN32
+    if (geteuid() != 0) {  // root can read a mode-000 file
+      dir = root / "unreadable";
+      fs::remove_all(dir);
+      fs::create_directories(dir);
+      { std::ofstream(dir / "worktodo-0.txt") << "PRP=N/A,1,2,124647911,-1,77,0\n"; }
+      fs::permissions(dir / "worktodo-0.txt", fs::perms::none);
+      fs::current_path(dir);
+      bool threw = false;
+      try { (void) Worktodo::getTask(args, 0); } catch (...) { threw = true; }
+      fs::current_path(saved);
+      fs::permissions(dir / "worktodo-0.txt", fs::perms::owner_all);
+      require(threw, "an unreadable worktodo file is an error, not no work");
+    }
+#endif
   }
 
   fs::remove_all(root);
