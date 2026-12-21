@@ -722,6 +722,31 @@ test-host: test-proof-background-join
 test-proof-background-join:
 	python3 tests/proof_background_join_source_test.py
 
+# Gpu::loadPRP() rejects an unknown blockSize from the savefile header instead of dividing by zero (source check, no device)
+.PHONY: test-savefile-blocksize
+test-host: test-savefile-blocksize
+test-savefile-blocksize:
+	python3 tests/savefile_blocksize_source_test.py
+
+# isPrimePRP() scales checkStep down so short runs still get verified savefiles (source check, no device)
+.PHONY: test-prp-short-run-checkstep
+test-host: test-prp-short-run-checkstep
+test-prp-short-run-checkstep:
+	python3 tests/prp_short_run_checkstep_source_test.py
+
+# Saver::load() rejects a savefile header naming another exponent before it sizes the residue read (host only, no device)
+SAVER_HEADER_EXPONENT_TEST := build-tests/aevum-saver-header-exponent-test
+.PHONY: test-saver-header-exponent
+test-host: test-saver-header-exponent
+test-saver-header-exponent: $(SAVER_HEADER_EXPONENT_TEST)
+	$(SAVER_HEADER_EXPONENT_TEST)
+
+$(SAVER_HEADER_EXPONENT_TEST): tests/saver_header_exponent_test.cpp src/Saver.cpp src/Saver.h src/CycleFile.cpp src/File.cpp src/File.h src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/saver_header_exponent_test.cpp src/Saver.cpp src/CycleFile.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 # isPrimePRP() runs without a ProofSet when the proof power is 0 (source check, no device)
 .PHONY: test-proof-power-zero
 test-host: test-proof-power-zero
@@ -739,6 +764,39 @@ $(PROOF_REDUCE_POWER_TEST): tests/proof_reduce_power_test.cpp src/Proof.cpp src/
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
 		tests/proof_reduce_power_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
+		$(TEST_GC_LINK) -o $@
+
+# ProofSet::save() reads every proof point back in release builds and throws when it cannot be written (host only, no device)
+PROOF_SAVE_READBACK_TEST := build-tests/aevum-proof-save-readback-test
+.PHONY: test-proof-save-readback
+test-host: test-proof-save-readback
+test-proof-save-readback: $(PROOF_SAVE_READBACK_TEST)
+	$(PROOF_SAVE_READBACK_TEST)
+
+$(PROOF_SAVE_READBACK_TEST): tests/proof_save_readback_test.cpp src/Proof.cpp src/Proof.h src/File.cpp src/File.h src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -DNDEBUG -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/proof_save_readback_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
+		$(TEST_GC_LINK) -o $@
+
+# isPrimePRP() stops, and writes no checkpoint past it, when a proof residue cannot be written (source check, no device)
+.PHONY: test-proof-save-failed
+test-host: test-proof-save-failed
+test-proof-save-failed:
+	python3 tests/proof_save_failed_source_test.py
+
+# The proof power limit (13) agrees between bestPower(), ProofSet and -proof (host only, no device)
+PROOF_POWER_CAP_TEST := build-tests/aevum-proof-power-cap-test
+.PHONY: test-proof-power-cap
+test-host: test-proof-power-cap
+test-proof-power-cap: $(PROOF_POWER_CAP_TEST)
+	$(PROOF_POWER_CAP_TEST)
+	python3 tests/proof_power_cap_source_test.py
+
+$(PROOF_POWER_CAP_TEST): tests/proof_power_cap_test.cpp src/Proof.cpp src/Proof.h src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/proof_power_cap_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
 		$(TEST_GC_LINK) -o $@
 
 # Gpu::saveProof() retries every failure, then lower powers; a failed proof does not lose the result (source check, no device)

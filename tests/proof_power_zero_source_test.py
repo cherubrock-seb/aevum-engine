@@ -31,7 +31,7 @@ if not re.search(r"if \(power\) \{\s*proofSet\.emplace\(E, power\);\s*\}", body)
 if not re.search(r"persistK = proofSet \? proofSet->next\(k\) : u64\(-1\);", body):
     fail.append("the initial persistK does not handle a missing ProofSet")
 m = re.search(r"if \(k >= kEndEnd\) \{(.*?)return \{", body, re.S)
-if not m or not re.search(r"if \(proofSet\) \{[^}]*saveProof\(args, \*proofSet\)", m.group(1)):
+if not m or not re.search(r"if \(proofSet\) \{.*?saveProof\(args, \*proofSet\)", m.group(1), re.S):
     fail.append("saveProof is called without checking for a ProofSet")
 
 if fail:

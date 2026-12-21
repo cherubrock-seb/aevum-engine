@@ -1106,6 +1106,13 @@ public:
   }
 };
 
+// The block sizes baseCheckStep() knows about.  blockSize comes from the savefile, so it must be
+// validated on load (see Gpu::loadPRP) -- a bad value here would otherwise produce checkStep == 0
+// in a release build, where the assert below is compiled out, and then "k % checkStep" divides by zero.
+bool isValidBlockSize(u32 blockSize) {
+  return blockSize == 200 || blockSize == 400 || blockSize == 500 || blockSize == 1000;
+}
+
 u32 baseCheckStep(u32 blockSize) {
   switch (blockSize) {
     case 200:  return 40'000;
@@ -1113,8 +1120,8 @@ u32 baseCheckStep(u32 blockSize) {
     case 500:  return 200'000;
     case 1000: return 1'000'000;
     default:
-      assert(false);
-      return 0;
+      log("Invalid blockSize %u\n", blockSize);
+      throw "invalid blockSize";
   }
 }
 
@@ -4071,6 +4078,16 @@ PRPState Gpu::loadPRP(Saver<PRPState>& saver) {
     }
 
     PRPState state = saver.load();
+
+    // blockSize is read straight out of the savefile, and the v12/v13 CRC covers the check data but
+    // not the header.  Reject an out-of-range value the same way a residue mismatch is rejected, so an
+    // earlier savefile gets a chance, rather than letting it reach baseCheckStep().
+    if (!isValidBlockSize(state.blockSize)) {
+      log("EE %9" PRIu64 " on-load: invalid blockSize %u\n", state.k, state.blockSize);
+      if (!state.k) { break; }
+      continue;
+    }
+
     writeState(state.k, state.check, state.blockSize);
     u64 res = dataResidue();
 
@@ -4343,6 +4360,17 @@ PRPResult Gpu::isPrimePRP(const Task& task) {
   assert(blockSize > 0 && logStep % blockSize == 0);
 
   u32 checkStep = checkStepForErrors(blockSize, nErrors);
+
+  // A verified savefile is only written when k % checkStep == 0; every other check writes the single
+  // rolling "unverified" savefile instead.  When checkStep exceeds the exponent that condition is
+  // never met, so the only durable savefile is the one from the very first check at k = 2 * blockSize
+  // and one error costs the whole run.  Scale the step down so a short run still gets several
+  // checkpoints.  Staying on a multiple of logStep preserves both invariants asserted here, because
+  // logStep % blockSize == 0 was asserted just above.
+  if (checkStep > E / 8) {
+    checkStep = std::max(logStep, u32(std::min<u64>(checkStep, E / 8) / logStep) * logStep);
+  }
+
   assert(checkStep % logStep == 0);
 
   u32 power = getProofPower(k);
@@ -4413,7 +4441,13 @@ PRPResult Gpu::isPrimePRP(const Task& task) {
         ++nErrors;
         goto reload;
       }
-      (*background)([=, E=this->E] { ProofSet::save(E, power, k, compactBits(rawData, E)); });
+      (*background)([=, this] {
+        try {
+          ProofSet::save(E, power, k, compactBits(rawData, E));
+        } catch (const FileError&) {
+          proofSaveFailed = true;
+        }
+      });
       persistK = proofSet->next(k);
     }
 
@@ -4442,8 +4476,13 @@ PRPResult Gpu::isPrimePRP(const Task& task) {
       goto reload;
     }
 
+    // Once a proof residue could not be written, no checkpoint may be written past it (the background thread runs
+    // the queued saves in order, so this is checked when each save runs) and the test stops.
+    if (proofSaveFailed) { throw "proof residue write failed"; }
+
     if (!doCheck) {
       (*background)([=, this] {
+        if (proofSaveFailed) { return; }
         getSaver()->saveUnverified({E, k, blockSize, res, compactBits(rawCheck, E), nErrors,
                                     elapsedBefore + elapsedTimer.at()});
       });
@@ -4466,6 +4505,7 @@ PRPResult Gpu::isPrimePRP(const Task& task) {
 
         if (k < kEnd) {
           (*background)([=, this, rawCheck = std::move(rawCheck)] {
+            if (proofSaveFailed) { return; }
             getSaver()->save({E, k, blockSize, res, compactBits(rawCheck, E), nErrors, elapsedBefore + elapsedTimer.at()});
           });
         }
@@ -4481,6 +4521,7 @@ PRPResult Gpu::isPrimePRP(const Task& task) {
           fs::path proofFile;
           if (proofSet) {
             background->waitEmpty();
+            if (proofSaveFailed) { throw "proof residue write failed"; }
             try {
               proofFile = saveProof(args, *proofSet);
             } catch (...) {

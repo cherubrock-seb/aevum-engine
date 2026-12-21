@@ -133,7 +133,7 @@ ProofSet::ProofSet(u64 E, u32 power)
   : E{E}, power{power} {
 
   assert(E & 1); // E is supposed to be prime
-  if (power <= 0 || power > 12) {
+  if (power <= 0 || power > 13) {
     log("Invalid proof power: %u\n", power);
     throw "Invalid proof power";
   }
@@ -195,7 +195,7 @@ bool ProofSet::isInPoints(u64 E, u32 power, u64 k) {
 }
 
 bool ProofSet::canDo(u64 E, u32 power, u64 currentK) {
-  assert(power > 0 && power <= 12);
+  assert(power > 0 && power <= 13);
   return ProofSet{E, power}.isValidTo(currentK);
 }
 
@@ -208,6 +208,7 @@ u32 ProofSet::bestPower(u64 E) {
   assert(E > 0);
   // log2(x)/2 is log4(x)
   int power = 10 + floor(log2(E / 60e6) / 2);
+  if (power > 13) power = 13;
   assert(power >= 2);
   return power;
 }
@@ -264,11 +265,30 @@ void ProofSet::save(u64 E, u32 power, u64 k, const Words& words) {
   assert(k && k <= E);
   assert(isInPoints(E, power, k));
 
-  File::openWrite(proofPath(E) / to_string(k)).writeChecked(words);
-  assert(load(E, power, k) == words);
+  fs::path const path = proofPath(E) / to_string(k);
+
+  // Write the point and read it back, in release builds too: a write can fail after fwrite() returned (e.g. the
+  // disk fills up when the buffer is flushed on close), and a bad point would otherwise only show at proof time.
+  // One retry covers a transient failure; a second failure is reported to the caller, which must not let the
+  // PRP test continue past this iteration with a missing proof residue.
+  for (int attempt = 1; ; ++attempt) {
+    string why;
+    try {
+      File::openWrite(path).writeChecked(words);
+      if (load(E, power, k) == words) { return; }
+      why = "read back differs";
+    } catch (const FileError& e) {
+      why = e.what();
+    } catch (const fs::filesystem_error& e) {
+      why = e.what();
+    }
+    log("Proof point %" PRIu64 " of %" PRIu64 " could not be written to '%s' (%s)%s\n",
+        k, E, path.string().c_str(), why.c_str(), attempt == 1 ? ", retrying" : "");
+    if (attempt == 2) { throw WriteError{path.string()}; }
+  }
 }
 
-Words ProofSet::load(u64 E, u32 power, u64 k) {
+Words ProofSet::load(u64 E, [[maybe_unused]] u32 power, u64 k) {
   assert(k && k <= E);
   assert(isInPoints(E, power, k));
   return File::openReadThrow(proofPath(E) / to_string(k)).readChecked<u32>(E/32 + 1);
