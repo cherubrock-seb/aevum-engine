@@ -84,6 +84,36 @@ int main() {
     require(t && t->kind == Task::CERT && t->exponent == 4300000013ull, "Cert exponent >= 2^32 is kept whole");
   }
 
+  // Only Mersenne "1,2,E,-1" PRP lines, or a bare exponent, are ours; other k,b,n,c forms are ignored,
+  // and every accepted form parses whatever the line ending.
+  {
+    const std::string aid = "FEEE9DCD59A0855711265C1165C4C693";
+    for (const char* eol : {"\n", "\r\n"}) {
+      std::string e = eol;
+      auto t = taskFrom("prp-mersenne", "PRP=" + aid + ",1,2,124647911,-1,77,0" + e);
+      require(t && t->kind == Task::PRP && t->exponent == 124647911u && t->AID == aid, "PRP=AID,1,2,E,-1,...");
+      t = taskFrom("prp-short", "PRP=1,2,124647911,-1" + e);
+      require(t && t->kind == Task::PRP && t->exponent == 124647911u, "PRP=1,2,E,-1");
+      t = taskFrom("prp-bare", "PRP=118063003" + e);
+      require(t && t->kind == Task::PRP && t->exponent == 118063003u && t->AID.empty(), "bare PRP=E");
+      t = taskFrom("prp-bare-na", "PRP=N/A,118063003" + e);
+      require(t && t->kind == Task::PRP && t->exponent == 118063003u, "PRP=N/A,E");
+      t = taskFrom("prp-bare-aid", "PRP=" + aid + ",118063003" + e);
+      require(t && t->kind == Task::PRP && t->exponent == 118063003u && t->AID == aid, "PRP=AID,E");
+      t = taskFrom("ll-bare", "Test=70198703" + e);
+      require(t && t->kind == Task::LL && t->exponent == 70198703u, "bare Test=E");
+      t = taskFrom("dc", "DoubleCheck=" + aid + ",70198703,75,1" + e);
+      require(t && t->kind == Task::LL && t->exponent == 70198703u && t->AID == aid, "DoubleCheck=AID,E,75,1");
+      require(t && t->line == "DoubleCheck=" + aid + ",70198703,75,1" + e, "Task::line keeps the verbatim line");
+
+      require(!taskFrom("prp-k", "PRP=" + aid + ",10223,2,31172165,-1,77,0" + e), "k*2^n-1 PRP line is not run as exponent k");
+      require(!taskFrom("prp-plus", "PRP=" + aid + ",1,2,124647911,1,77,0" + e), "2^n+1 PRP line is ignored");
+      require(!taskFrom("prp-base3", "PRP=" + aid + ",1,3,124647911,-1,77,0" + e), "base-3 PRP line is ignored");
+      require(!taskFrom("prp-multi", "PRP=124647911,77" + e), "multi-field non-Mersenne PRP line is ignored");
+      require(!taskFrom("prp-text", "PRP=abc" + e), "non-numeric PRP line is ignored");
+    }
+  }
+
   fs::remove_all(root);
   if (failures) { std::cerr << failures << " worktodo test(s) failed\n"; return 1; }
   std::cout << "worktodo: OK\n";
