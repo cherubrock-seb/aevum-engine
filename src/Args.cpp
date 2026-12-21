@@ -13,9 +13,11 @@
 #include <cstring>
 #include <cassert>
 #include <cstdlib>
+#include <cctype>
 #include <iterator>
 #include <sstream>
 #include <algorithm>
+#include <charconv>
 
 // This is a copy of the args.verbose level.  It allows the CUDA wrapper to access the value.
 int prpll_verbose = 0;
@@ -63,7 +65,9 @@ vector<KeyVal> Args::splitArgLine(const string& inputLine) {
 
       prev = s;
     } else {
-      if (s[0] == '-') {
+      // A token such as "-5" is a negative value for the preceding option (e.g. -od -5), not a new option.
+      bool isNegativeNumber = s[0] == '-' && s.size() > 1 && (isdigit((unsigned char) s[1]) || s[1] == '.');
+      if (s[0] == '-' && !isNegativeNumber) {
         ret.push_back({prev, {}});
         prev = s;
       } else {
@@ -92,6 +96,28 @@ vector<KeyVal> Args::splitUses(string ss) { // pass by value is intentional
     ret.push_back({key, val});
   }
   return ret;
+}
+
+// Checks the comma separated -tune options up front: Tune::tune() silently skips anything it does not recognise,
+// so a typo such as "maxexponent=" would otherwise tune the default exponent range for hours without a word.
+static void checkTuneOptions(const string& options) {
+  for (const string& s : split(options, ',')) {
+    if (s.empty() || s == "noconfig" || s == "fp64" || s == "ntt" || s == "nofp32" || s == "inplace") { continue; }
+    auto pos = s.find('=');
+    string key = s.substr(0, pos);
+    if (pos != string::npos && (key == "quick" || key == "minexp" || key == "maxexp")) {
+      string val = s.substr(pos + 1);
+      u64 n = 0;
+      auto [end, ec] = std::from_chars(val.data(), val.data() + val.size(), n);
+      if (val.empty() || ec != std::errc{} || end != val.data() + val.size() || (key == "quick" && (n < 1 || n > 10))) {
+        log("-tune %s expects %s (found '%s')\n", key.c_str(), key == "quick" ? "a value from 1 to 10" : "a whole number, e.g. 5000000000", val.c_str());
+        throw "-tune option value";
+      }
+      continue;
+    }
+    log("-tune option '%s' not understood; valid options are noconfig, inplace, fp64, ntt, nofp32, minexp=<val>, maxexp=<val>, quick=<val>\n", s.c_str());
+    throw "-tune option";
+  }
 }
 
 void Args::readConfig(const fs::path& path) {
@@ -368,7 +394,7 @@ void Args::parse(const string& line) {
       logROE = true;
     } else if (key == "-tune") {
       doTune = true;
-      if (!s.empty()) { tune = s; }
+      if (!s.empty()) { checkTuneOptions(s); tune = s; }
 //    } else if (key == "-ctune") {
 //      doCtune = true;
 //      if (!s.empty()) { ctune.push_back(s); }
@@ -428,7 +454,10 @@ void Args::parse(const string& line) {
       }
     }
     else if (key == "-maxAlloc" || key == "-maxalloc") {
-      assert(!s.empty());
+      if (s.empty()) {                                 // s.back() below would be undefined
+        log("-maxAlloc expects a value, e.g. -maxAlloc 4G\n");
+        throw "-maxAlloc <size>";
+      }
       u32 multiple = (s.back() == 'G') ? (1u << 30) : (1u << 20);
       maxAlloc = size_t(stod(s) * multiple + .5);
     }
@@ -489,8 +518,8 @@ void Args::parse(const string& line) {
       }
     } else if (key == "-log") {
       logStep = stoi(s);
-      if (logStep % 1000 != 0) {
-        log("-log must be a multiple of 1000\n");
+      if (logStep == 0 || logStep % 1000 != 0) {       // 0 would divide by zero in the PRP loop
+        log("-log must be a positive multiple of 1000\n");
         throw "invalid log size";
       }
     } else if (key == "-use") {
@@ -504,7 +533,12 @@ void Args::parse(const string& line) {
     } else if (key == "-unsafeMath") {
       safeMath = false;
     } else if (key == "-save") {
-      nSavefiles = stoi(s);      
+      int n = stoi(s);
+      if (n < 1) {                                     // 0 makes Saver::trimFiles index v[-1]
+        log("-save must be at least 1\n");
+        throw "invalid -save value";
+      }
+      nSavefiles = n;
     } else {
       log("Argument '%s' '%s' not understood\n", key.c_str(), s.c_str());
       throw "args";

@@ -288,6 +288,7 @@ int main() {
 
 SOURCES = [
     "src/Worktodo.cpp",
+    "src/Primes.cpp",
     "src/PrpUseTune.cpp",
     "src/RuntimeAutotune.cpp",
     "src/FFTConfig.cpp",

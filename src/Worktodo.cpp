@@ -8,11 +8,17 @@
 #include "Args.h"
 #include "FFTConfig.h"
 #include "fs.h"
+#include "Primes.h"
 
 #include <cassert>
 #include <string>
 #include <optional>
 #include <charconv>
+#include <cinttypes>
+#include <cerrno>
+#include <cstring>
+#include <filesystem>
+#include <mutex>
 
 namespace {
 
@@ -30,7 +36,8 @@ bool isHex(const string& s) {
 std::optional<Task> parse(const std::string& line) {
   if (line.empty() || line[0] == '#') { return {}; }
 
-  vector<string> topParts = split(line, '=');
+  // The line keeps its "\n" (or "\r\n"); strip it so that a last field such as the exponent parses.
+  vector<string> topParts = split(rstripNewline(line), '=');
 
   bool isPRP = false;
   bool isLL = false;
@@ -59,14 +66,25 @@ std::optional<Task> parse(const std::string& line) {
       parts.erase(parts.begin());
     }
 
-    string s = (parts.size() >= 4 && parts[0] == "1" && parts[1] == "2" && (parts[3] == "-1" || parts[3] == "-1\n")) ? parts[2]
-      : (!parts.empty() ? parts[0] : "");
+    // PRP lines are "k,b,n,c,..." and only k=1, b=2, c=-1 is a Mersenne number; anything else (k*2^n-1, 2^n+1, base 3)
+    // is not ours and must not be run as exponent k.  The bare "E,..." form is used by Test=/DoubleCheck= lines;
+    // a PRP line may also give just the exponent ("PRP=118063003", the form the help documents).
+    bool mersenne = parts.size() >= 4 && parts[0] == "1" && parts[1] == "2" && parts[3] == "-1";
+    bool bare = isLL ? !parts.empty() : parts.size() == 1;
+    string s = mersenne ? parts[2] : (bare ? parts[0] : "");
 
     const char *end = s.c_str() + s.size();
     u64 exp{};
     auto [ptr, _] = from_chars(s.c_str(), end, exp, 10);
     if (ptr != end) { exp = 0; }
-    if (exp > 1000) { return {{isPRP ? Task::PRP : Task::LL, u32(exp), AID, line, 0}}; }
+    // Task::execute silently retargets a composite exponent to the previous prime.  That is a convenience for
+    // "-prp <random>" timing runs; an assignment line with a composite exponent is a mistake, and running a
+    // different exponent under its AID would report the wrong result.  Ignore the line instead.
+    if (exp > 1000 && !Primes{}.isPrime(exp)) {
+      log("worktodo.txt line ignored, exponent %" PRIu64 " is not prime: \"%s\"\n", exp, rstripNewline(line).c_str());
+      return {};
+    }
+    if (exp > 1000) { return {{isPRP ? Task::PRP : Task::LL, exp, AID, line, 0}}; }
   }
   if (isCERT) {
     vector<string> parts = split(topParts.back(), ',');
@@ -85,7 +103,7 @@ std::optional<Task> parse(const std::string& line) {
 	u64 squarings{0};
 	from_chars(s.c_str(), end, squarings, 10);
 //printf ("Exec cert %d %d \n", (int) exp, (int) squarings);
-	if (exp > 1000 && squarings > 100) { return {{Task::CERT, u32(exp), AID, line, u32(squarings) }}; }
+	if (exp > 1000 && squarings > 100) { return {{Task::CERT, exp, AID, line, u32(squarings) }}; }
       }
     }
   }
@@ -93,11 +111,23 @@ std::optional<Task> parse(const std::string& line) {
   return {};
 }
 
-// Return false only when a normal explicit FFT plan is known to be outside
-// its valid exponent range. Pseudo-selectors and unrelated configuration
-// errors retain their existing execution-time behavior.
-static bool forcedFftCanRun(const Args& args, const Task& task) {
-  if (args.fftSpec.empty()) return true;
+// Whether Task::execute can pick an FFT for the task.  An exponent that no FFT can run would throw in
+// Task::execute and end the worker; the line is never deleted, so every restart would pick it and die again,
+// and the work behind it would never run.  Return false only when the plan is known to be outside its valid
+// exponent range: AUTO finds no admissible FFT3161 plan, or a normal explicit plan is too large or too small.
+// Pseudo-selectors and unrelated configuration errors retain their existing execution-time behavior.
+static bool fftCanRun(const Args& args, const Task& task) {
+  if (args.fftSpec.empty()) {
+    try {
+      (void) FFTConfig::bestFit(args, task.exponent, args.fftSpec);
+      return true;
+    } catch (const char* mes) {
+      if (strcmp(mes, "No admissible FFT3161 plan")) throw;
+      log("No FFT can run exponent %" PRIu64 "; skipping worktodo line \"%s\"\n",
+          task.exponent, rstripNewline(task.line).c_str());
+      return false;
+    }
+  }
 
   try {
     // A normal explicit plan parses as an FFTConfig directly. Pseudo-selectors
@@ -128,12 +158,26 @@ static bool forcedFftCanRun(const Args& args, const Task& task) {
 // Among the valid tasks from fileName, return the "best" which means the smallest CERT, or otherwise the exponent PRP/LL
 static std::optional<Task> bestTask(const Args& args, const fs::path& fileName, bool smallest) {
   optional<Task> best;
-  for (const string& line : File::openRead(fileName)) {
+  File fi = File::openRead(fileName);
+  // A missing file means no work; any other failure to open it (permissions, I/O error) must not look like an empty
+  // queue, which ends the run with exit code 0 as if all the work were done.
+  if (!fi && errno != ENOENT) {
+    log("Can't read '%s': %s\n", fileName.string().c_str(), strerror(errno));
+    throw "worktodo file unreadable";
+  }
+  for (const string& line : fi) {
     optional<Task> task = parse(line);
-    if (task && !forcedFftCanRun(args, *task)) continue;
+    // A Cert line whose start-value file is not here cannot run: isCERT would throw and end the worker, and since
+    // Cert lines take priority over PRP/LL the worker would be wedged for good.  Skip the line until the file appears.
+    if (task && task->kind == Task::CERT && !std::filesystem::exists("M" + to_string(task->exponent) + ".cert")) {
+      log("Cert start file M%" PRIu64 ".cert not found; skipping that worktodo line for now\n", task->exponent);
+      continue;
+    }
     if (task && (!best
                  || (best->kind != Task::CERT && task->kind == Task::CERT)
                  || ((best->kind != Task::CERT || task->kind == Task::CERT) && smallest && task->exponent < best->exponent))) {
+      // Checked only for a line that would become the best task, so a long worktodo file does not call bestFit per line.
+      if (!fftCanRun(args, *task)) continue;
       best = task;
     }
   }
@@ -171,6 +215,11 @@ optional<Task> getWork(Args& args, i32 instance) {
        7. remove the task from the local worktodo (undo the local task add)
        8. start again (from step 1)
   */
+
+  // The size heuristic below guards against other processes.  Within this process the workers start together and
+  // would all read the same file and pick the same task, so serialize the claim itself.
+  static std::mutex claimMutex;
+  std::lock_guard<std::mutex> claimLock(claimMutex);
 
   for (int retry = 0; retry < 2; ++retry) {
     u64 initialSize = fileSize(worktodo);

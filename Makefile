@@ -322,6 +322,40 @@ $(AUTOTUNE_CACHE_TEST): tests/runtime_autotune_cache_test.cpp src/RuntimeAutotun
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/runtime_autotune_cache_test.cpp src/RuntimeAutotune.cpp -o $@
 
+# Primes::isPrime agrees with trial division past the sieve's fast-path bound
+PRIMES_TEST := build-tests/aevum-primes-test
+.PHONY: test-primes
+test-host: test-primes
+test-primes: $(PRIMES_TEST)
+	$(PRIMES_TEST)
+$(PRIMES_TEST): tests/primes_test.cpp src/Primes.cpp src/Primes.h
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/primes_test.cpp src/Primes.cpp -o $@
+
+# Args::parse rejects option values that would crash or be silently ignored later
+ARGS_VALIDATION_TEST := build-tests/aevum-args-validation-test
+.PHONY: test-args-validation
+test-host: test-args-validation
+test-args-validation: $(ARGS_VALIDATION_TEST)
+	$(ARGS_VALIDATION_TEST)
+$(ARGS_VALIDATION_TEST): tests/args_validation_test.cpp src/Args.cpp src/Args.h src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/args_validation_test.cpp src/Args.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
+# Standalone worktodo.txt parsing and task selection (Worktodo.cpp)
+WORKTODO_TEST := build-tests/aevum-worktodo-test
+.PHONY: test-worktodo
+test-host: test-worktodo
+test-worktodo: $(WORKTODO_TEST)
+	$(WORKTODO_TEST)
+$(WORKTODO_TEST): tests/worktodo_test.cpp src/Worktodo.cpp src/Primes.cpp src/Worktodo.h src/Task.h src/Args.cpp src/FFTConfig.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/worktodo_test.cpp src/Worktodo.cpp src/Primes.cpp src/PrpUseTune.cpp src/RuntimeAutotune.cpp src/FFTConfig.cpp src/Args.cpp src/TuneEntry.cpp src/common.cpp src/fs.cpp src/File.cpp src/timeutil.cpp \
+		$(TEST_GC_LINK) -o $@
+
 # tune.txt / config.txt: accept a last line with no final newline (worktodo stays strict)
 UNTERMINATED_LINE_TEST := build-tests/aevum-unterminated-last-line-test
 .PHONY: test-unterminated-last-line

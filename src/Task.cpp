@@ -15,6 +15,7 @@
 
 #include <cmath>
 #include <cassert>
+#include <cstdio>
 #include <stdexcept>
 
 namespace {
@@ -103,7 +104,17 @@ string json(const vector<string>& v) {
   return {isFirst ? ""s : (s + '}')};
 }
 
-string json(const string& s) { return '"' + s + '"'; }
+// JSON string literal: escape the quote, the backslash and control characters, so a user name or OS string
+// containing them cannot produce an unparseable results line.
+string json(const string& s) {
+  string out = "\"";
+  for (unsigned char c : s) {
+    if (c == '"' || c == '\\') { out += '\\'; out += char(c); }
+    else if (c < 0x20) { char buf[8]; snprintf(buf, sizeof(buf), "\\u%04x", c); out += buf; }
+    else { out += char(c); }
+  }
+  return out + '"';
+}
 string json(int x) { return to_string(x); }
 string json(u32 x) { return to_string(x); }
 string json(u64 x) { return to_string(x); }
@@ -263,6 +274,10 @@ void Task::execute(GpuCommon shared, u32 instance) {
     assert(proof.E == exponent);
     bool ok = proof.verify(gpu.get());
     log("proof '%s' %s\n", verifyPath.c_str(), ok ? "verified" : "failed");
+    // -verify is a one-shot job (VERIFY tasks come only from the command line), so a proof that does not
+    // check out is a failed run and has to be visible as one: without this the process exits 0 and a
+    // caller cannot tell a good proof from a bad one except by reading the log.
+    if (!ok) { throw "proof verification failed"; }
 
   } else if (kind == PRP || kind == LL) {
     bool isPrime;
