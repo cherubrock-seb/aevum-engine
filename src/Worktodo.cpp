@@ -66,7 +66,7 @@ std::optional<Task> parse(const std::string& line) {
     u64 exp{};
     auto [ptr, _] = from_chars(s.c_str(), end, exp, 10);
     if (ptr != end) { exp = 0; }
-    if (exp > 1000) { return {{isPRP ? Task::PRP : Task::LL, u32(exp), AID, line, 0}}; }
+    if (exp > 1000) { return {{isPRP ? Task::PRP : Task::LL, exp, AID, line, 0}}; }
   }
   if (isCERT) {
     vector<string> parts = split(topParts.back(), ',');
@@ -85,7 +85,7 @@ std::optional<Task> parse(const std::string& line) {
 	u64 squarings{0};
 	from_chars(s.c_str(), end, squarings, 10);
 //printf ("Exec cert %d %d \n", (int) exp, (int) squarings);
-	if (exp > 1000 && squarings > 100) { return {{Task::CERT, u32(exp), AID, line, u32(squarings) }}; }
+	if (exp > 1000 && squarings > 100) { return {{Task::CERT, exp, AID, line, u32(squarings) }}; }
       }
     }
   }
