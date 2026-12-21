@@ -322,6 +322,16 @@ $(AUTOTUNE_CACHE_TEST): tests/runtime_autotune_cache_test.cpp src/RuntimeAutotun
 	@mkdir -p build-tests
 	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/runtime_autotune_cache_test.cpp src/RuntimeAutotune.cpp -o $@
 
+# Primes::isPrime agrees with trial division past the sieve's fast-path bound
+PRIMES_TEST := build-tests/aevum-primes-test
+.PHONY: test-primes
+test-host: test-primes
+test-primes: $(PRIMES_TEST)
+	$(PRIMES_TEST)
+$(PRIMES_TEST): tests/primes_test.cpp src/Primes.cpp src/Primes.h
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra -Isrc tests/primes_test.cpp src/Primes.cpp -o $@
+
 # Args::parse rejects option values that would crash or be silently ignored later
 ARGS_VALIDATION_TEST := build-tests/aevum-args-validation-test
 .PHONY: test-args-validation
