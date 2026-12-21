@@ -83,6 +83,21 @@ int main() {
   rejects("-tune quick=0");
   rejects("-tune quick=11");
 
+  // A negative number is the value of the preceding option, so -od can lower the FFT capacity.
+  {
+    Args args(true);
+    bool ok = true;
+    try { args.parse("-od -800"); } catch (...) { ok = false; }
+    expect(ok && args.fftOverdrive > 0.19 && args.fftOverdrive < 0.21, "-od -800", true);
+    ok = true;
+    try { args.parse("-od -.5 -smallest"); } catch (...) { ok = false; }
+    expect(ok && args.smallest && args.fftOverdrive < 1, "-od -.5 -smallest", true);
+  }
+  accepts("-od 5");
+  rejects("-od -5 -bogus");
+  rejects("-5");
+  rejects("-od");
+
   if (failures) { std::cerr << failures << " args validation test(s) failed\n"; return 1; }
   std::cout << "args validation: OK\n";
   return 0;
