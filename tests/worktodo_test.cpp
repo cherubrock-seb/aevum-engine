@@ -58,10 +58,12 @@ static void require(bool ok, const char* what) {
 static const fs::path root = fs::temp_directory_path() / "aevum-worktodo-test";
 
 // Write `lines` as worktodo-0.txt in a fresh directory and ask Worktodo for a task.
-static std::optional<Task> taskFrom(const std::string& name, const std::string& lines) {
+static std::optional<Task> taskFrom(const std::string& name, const std::string& lines,
+                                    const std::vector<std::string>& extraFiles = {}) {
   fs::path dir = root / name;
   fs::remove_all(dir);
   fs::create_directories(dir);
+  for (const auto& f : extraFiles) { std::ofstream(dir / f, std::ios::binary) << "x"; }
   const fs::path saved = fs::current_path();
   fs::current_path(dir);
   { std::ofstream(dir / "worktodo-0.txt", std::ios::binary) << lines; }
@@ -82,7 +84,7 @@ int main() {
   {
     auto t = taskFrom("u64-prp", "PRP=N/A,1,2,4300000013,-1,77,0\n");
     require(t && t->kind == Task::PRP && t->exponent == 4300000013ull, "PRP exponent >= 2^32 is kept whole");
-    t = taskFrom("u64-cert", "Cert=B2EE67DC0A514753E488794C9DD6F6BD,1,2,4300000013,-1,162105\n");
+    t = taskFrom("u64-cert", "Cert=B2EE67DC0A514753E488794C9DD6F6BD,1,2,4300000013,-1,162105\n", {"M4300000013.cert"});
     require(t && t->kind == Task::CERT && t->exponent == 4300000013ull, "Cert exponent >= 2^32 is kept whole");
   }
 
@@ -156,6 +158,16 @@ int main() {
         break;
       }
     }
+  }
+
+  // A Cert line without its M<E>.cert start file is skipped, so it does not wedge the worker ahead of other work.
+  {
+    const std::string cert = "Cert=B2EE67DC0A514753E488794C9DD6F6BD,1,2,82997591,-1,162105\n";
+    const std::string prp = "PRP=N/A,1,2,124647911,-1,77,0\n";
+    auto t = taskFrom("cert-missing", cert + prp);
+    require(t && t->kind == Task::PRP && t->exponent == 124647911u, "Cert line without its .cert file is skipped");
+    t = taskFrom("cert-present", prp + cert, {"M82997591.cert"});
+    require(t && t->kind == Task::CERT && t->exponent == 82997591u, "Cert line with its .cert file runs first");
   }
 
   fs::remove_all(root);
