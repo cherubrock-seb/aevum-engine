@@ -785,6 +785,20 @@ test-host: test-proof-save-failed
 test-proof-save-failed:
 	python3 tests/proof_save_failed_source_test.py
 
+# The proof power limit (13) agrees between bestPower(), ProofSet and -proof (host only, no device)
+PROOF_POWER_CAP_TEST := build-tests/aevum-proof-power-cap-test
+.PHONY: test-proof-power-cap
+test-host: test-proof-power-cap
+test-proof-power-cap: $(PROOF_POWER_CAP_TEST)
+	$(PROOF_POWER_CAP_TEST)
+	python3 tests/proof_power_cap_source_test.py
+
+$(PROOF_POWER_CAP_TEST): tests/proof_power_cap_test.cpp src/Proof.cpp src/Proof.h src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp
+	@mkdir -p build-tests
+	$(CXX) -O2 -std=c++20 $(DARWIN_MIN_FLAGS) -Wall -Wextra $(TEST_SECTION_FLAGS) -Isrc \
+		tests/proof_power_cap_test.cpp src/Proof.cpp src/File.cpp src/log.cpp src/common.cpp src/fs.cpp src/timeutil.cpp src/sha3.cpp src/md5.cpp \
+		$(TEST_GC_LINK) -o $@
+
 # Gpu::saveProof() retries every failure, then lower powers; a failed proof does not lose the result (source check, no device)
 .PHONY: test-proof-crc-retry
 test-host: test-proof-crc-retry
