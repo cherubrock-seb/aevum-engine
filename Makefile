@@ -231,6 +231,7 @@ test-host: $(MONOLITHIC_SOURCE_TEST) $(HOST_TEST) $(STATE_TEST) $(OPENCL_STANDAR
 	python3 tests/apple_gf61_middlein_staging_test.py
 	python3 tests/apple_gf61_middlein_restrict_alias_test.py
 	python3 tests/apple_gf61_tail_two_kernel_policy_test.py
+	python3 tests/pfa_tail_two_kernel_policy_test.py
 	python3 tests/apple_gf61_tailzero_staging_test.py
 	python3 tests/apple_gf61_maintail_staging_test.py
 	python3 tests/apple_gf61_fftw_staging_test.py
