@@ -15,6 +15,7 @@
 #include <optional>
 #include <charconv>
 #include <cinttypes>
+#include <cstring>
 #include <filesystem>
 #include <mutex>
 
@@ -109,11 +110,23 @@ std::optional<Task> parse(const std::string& line) {
   return {};
 }
 
-// Return false only when a normal explicit FFT plan is known to be outside
-// its valid exponent range. Pseudo-selectors and unrelated configuration
-// errors retain their existing execution-time behavior.
-static bool forcedFftCanRun(const Args& args, const Task& task) {
-  if (args.fftSpec.empty()) return true;
+// Whether Task::execute can pick an FFT for the task.  An exponent that no FFT can run would throw in
+// Task::execute and end the worker; the line is never deleted, so every restart would pick it and die again,
+// and the work behind it would never run.  Return false only when the plan is known to be outside its valid
+// exponent range: AUTO finds no admissible FFT3161 plan, or a normal explicit plan is too large or too small.
+// Pseudo-selectors and unrelated configuration errors retain their existing execution-time behavior.
+static bool fftCanRun(const Args& args, const Task& task) {
+  if (args.fftSpec.empty()) {
+    try {
+      (void) FFTConfig::bestFit(args, task.exponent, args.fftSpec);
+      return true;
+    } catch (const char* mes) {
+      if (strcmp(mes, "No admissible FFT3161 plan")) throw;
+      log("No FFT can run exponent %" PRIu64 "; skipping worktodo line \"%s\"\n",
+          task.exponent, rstripNewline(task.line).c_str());
+      return false;
+    }
+  }
 
   try {
     // A normal explicit plan parses as an FFTConfig directly. Pseudo-selectors
@@ -152,10 +165,11 @@ static std::optional<Task> bestTask(const Args& args, const fs::path& fileName, 
       log("Cert start file M%" PRIu64 ".cert not found; skipping that worktodo line for now\n", task->exponent);
       continue;
     }
-    if (task && !forcedFftCanRun(args, *task)) continue;
     if (task && (!best
                  || (best->kind != Task::CERT && task->kind == Task::CERT)
                  || ((best->kind != Task::CERT || task->kind == Task::CERT) && smallest && task->exponent < best->exponent))) {
+      // Checked only for a line that would become the best task, so a long worktodo file does not call bestFit per line.
+      if (!fftCanRun(args, *task)) continue;
       best = task;
     }
   }

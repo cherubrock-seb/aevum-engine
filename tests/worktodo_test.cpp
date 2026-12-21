@@ -170,6 +170,17 @@ int main() {
     require(t && t->kind == Task::CERT && t->exponent == 82997591u, "Cert line with its .cert file runs first");
   }
 
+  // With AUTO FFT selection, an exponent no FFT can run is skipped instead of ending the worker.
+  {
+    const std::string next = "PRP=N/A,1,2,1257787,-1,77,0\n";
+    auto t = taskFrom("auto-tiny", "PRP=N/A,1,2,1009,-1,77,0\n" + next);
+    require(t && t->exponent == 1257787u, "AUTO: an exponent too small for every FFT is skipped");
+    t = taskFrom("auto-huge", "PRP=N/A,1,2,9000000001,-1,77,0\n" + next);
+    require(t && t->exponent == 1257787u, "AUTO: an exponent too large for every FFT is skipped");
+    t = taskFrom("auto-ok", next);
+    require(t && t->exponent == 1257787u, "AUTO: a runnable exponent is kept");
+  }
+
   fs::remove_all(root);
   if (failures) { std::cerr << failures << " worktodo test(s) failed\n"; return 1; }
   std::cout << "worktodo: OK\n";
