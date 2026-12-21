@@ -1,6 +1,7 @@
 // Host test for the standalone worktodo.txt handling (Worktodo.cpp).
 #include "Task.h"
 #include "Worktodo.h"
+#include "fs.h"
 #include "Args.h"
 #include "CycleFile.h"
 #include "Proof.h"
@@ -211,6 +212,21 @@ int main() {
       require(threw, "an unreadable worktodo file is an error, not no work");
     }
 #endif
+  }
+
+  // deleteLine leaves no "<path>-<threadid>" temp file behind when it fails.
+  {
+    fs::path dir = root / "deleteline";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const fs::path file = dir / "worktodo.txt";
+    { std::ofstream(file, std::ios::binary) << "PRP=N/A,1,2,124647911,-1,77,0\n"; }
+    require(!deleteLine(file, "PRP=N/A,1,2,118063003,-1,77,0\n"), "deleteLine of an absent line fails");
+    require(!deleteLine(file, "PRP=N/A,1,2,124647911,-1,77,0\n", 1), "deleteLine fails when the size changed");
+    require(std::distance(fs::directory_iterator(dir), fs::directory_iterator()) == 1, "failed deleteLine leaves no temp file");
+    require(deleteLine(file, "PRP=N/A,1,2,124647911,-1,77,0\n"), "deleteLine of a present line succeeds");
+    require(fs::file_size(file) == 0 && std::distance(fs::directory_iterator(dir), fs::directory_iterator()) == 1,
+            "deleteLine removes the line and leaves no temp file");
   }
 
   fs::remove_all(root);
