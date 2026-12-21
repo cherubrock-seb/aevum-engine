@@ -216,7 +216,7 @@ void OVERLOAD shufl_carries_up(local void *lds2, i32 *carry, u32 me, u32 lowMe) 
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
                               ConstBigTab CONST_THREAD_WEIGHTS, BigTab THREAD_WEIGHTS, P(uint) bufROE) {
   local T2 lds[WMUL * LDS_BYTES / sizeof(T2)];
 
@@ -468,7 +468,7 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(F2) out, CP(F2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigFP32 smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(F2) out, CPA(F2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigFP32 smallTrig,
                               ConstBigTabFP32 CONST_THREAD_WEIGHTS, BigTabFP32 THREAD_WEIGHTS, P(uint) bufROE) {
   local F2 lds[WMUL * LDS_BYTES / sizeof(F2)];
 
@@ -711,7 +711,7 @@ KERNEL(G_W * WMUL) carryFused(P(F2) out, CP(F2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(GF31) out, CP(GF31) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigGF31 smallTrig, P(uint) bufROE) {
+KERNEL(G_W * WMUL) carryFused(PA(GF31) out, CPA(GF31) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigGF31 smallTrig, P(uint) bufROE) {
   local GF31 lds[WMUL * LDS_BYTES / sizeof(GF31)];
 
   GF31 u[NW];
@@ -961,7 +961,7 @@ KERNEL(G_W * WMUL) carryFused(P(GF31) out, CP(GF31) in, u32 posROE, P(i64) carry
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(GF61) out, CP(GF61) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigGF61 smallTrig, P(uint) bufROE) {
+KERNEL(G_W * WMUL) carryFused(PA(GF61) out, CPA(GF61) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, TrigGF61 smallTrig, P(uint) bufROE) {
   local GF61 lds[WMUL * LDS_BYTES / sizeof(GF61)];
 
   GF61 u[NW];
@@ -1217,7 +1217,7 @@ KERNEL(G_W * WMUL) carryFused(P(GF61) out, CP(GF61) in, u32 posROE, P(i64) carry
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
                               ConstBigTab CONST_THREAD_WEIGHTS, BigTab THREAD_WEIGHTS, P(uint) bufROE) {
   local T2 lds[WMUL * LDS_BYTES / sizeof(T2)];
   local GF31 *lds31 = (local GF31 *) lds;
@@ -1238,8 +1238,8 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 #endif
   if (line >= H) line -= H;
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTWTRIGGF31);
 
 #if HAS_ASM
@@ -1500,7 +1500,7 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
                               ConstBigTabFP32 CONST_THREAD_WEIGHTS, BigTabFP32 THREAD_WEIGHTS, P(uint) bufROE) {
   local F2 ldsF2[WMUL * LDS_BYTES / sizeof(F2)];
   local GF31 *lds31 = (local GF31 *) ldsF2;
@@ -1521,11 +1521,11 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 #endif
   if (line >= H) line -= H;
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTWTRIGGF31);
 
 #if HAS_ASM
@@ -1792,7 +1792,7 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
                               ConstBigTabFP32 CONST_THREAD_WEIGHTS, BigTabFP32 THREAD_WEIGHTS, P(uint) bufROE) {
   local GF61 lds61[WMUL * LDS_BYTES / sizeof(GF61)];
   local F2 *ldsF2 = (local F2 *) lds61;
@@ -1813,11 +1813,11 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 #endif
   if (line >= H) line -= H;
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTWTRIGGF61);
 
 #if HAS_ASM
@@ -2090,7 +2090,7 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig, P(uint) bufROE) {
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig, P(uint) bufROE) {
   local GF61 lds61[WMUL * LDS_BYTES / sizeof(GF61)];
   local GF31 *lds31 = (local GF31 *) lds61;
 
@@ -2110,11 +2110,11 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 #endif
   if (line >= H) line -= H;
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTWTRIGGF31);
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTWTRIGGF61);
 
 #if HAS_ASM
@@ -2380,7 +2380,7 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 
 // The "carryFused" is equivalent to the sequence: fftW, carryA, carryB, fftPremul.
 // It uses "stairway forwarding" (forwarding carry data from one workgroup to the next)
-KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
+KERNEL(G_W * WMUL) carryFused(PA(T2) out, CPA(T2) in, u32 posROE, P(i64) carryShuttle, P(u32) ready, Trig smallTrig,
                               ConstBigTabFP32 CONST_THREAD_WEIGHTS, BigTabFP32 THREAD_WEIGHTS, P(uint) bufROE) {
   local GF61 lds61[WMUL * LDS_BYTES / sizeof(GF61)];
   local F2 *ldsF2 = (local F2 *) lds61;
@@ -2403,14 +2403,14 @@ KERNEL(G_W * WMUL) carryFused(P(T2) out, CP(T2) in, u32 posROE, P(i64) carryShut
 #endif
   if (line >= H) line -= H;
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTWTRIGGF31);
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTWTRIGGF61);
 
 #if HAS_ASM

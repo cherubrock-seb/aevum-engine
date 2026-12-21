@@ -348,6 +348,17 @@ ulong2 OVERLOAD U2(unsigned long long a, unsigned long long b) { return (ulong2)
 #define P(x) global x * restrict
 #define CP(x) const P(x)
 
+// With INPLACE the host passes one buffer as both out and in to fftMiddleIn, fftMiddleOut, tailSquare(Zero), tailMul(Low)
+// and carryFused, so restrict on those two pointers (and on the per-plane pointers derived from them) is a false promise:
+// AMD's Windows compiler (PAL/LC) acts on it and gets tailMul wrong (gwoltman/gpuowl 2ede08fa, 0d4f6a5a).  PA and CPA are
+// P and CP without restrict under INPLACE and unchanged otherwise.  fftHin and fftW always get distinct buffers.
+#if INPLACE
+#define PA(x) global x *
+#else
+#define PA(x) P(x)
+#endif
+#define CPA(x) const PA(x)
+
 #define KERNEL(x) kernel __attribute__((reqd_work_group_size(x, 1, 1))) void
 
 

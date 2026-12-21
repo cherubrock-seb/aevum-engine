@@ -18,7 +18,7 @@
 
 #if FFT_FP64
 
-KERNEL(OUT_WG) fftMiddleOut(P(T2) out, CP(T2) in, Trig trig) {
+KERNEL(OUT_WG) fftMiddleOut(PA(T2) out, CPA(T2) in, Trig trig) {
   T2 u[MIDDLE];
 
   u32 SIZEY = OUT_WG / OUT_SIZEX;
@@ -83,11 +83,11 @@ KERNEL(OUT_WG) fftMiddleOut(P(T2) out, CP(T2) in, Trig trig) {
 
 #if FFT_FP32
 
-KERNEL(OUT_WG) fftMiddleOut(P(T2) out, CP(T2) in, Trig trig) {
+KERNEL(OUT_WG) fftMiddleOut(PA(T2) out, CPA(T2) in, Trig trig) {
   F2 u[MIDDLE];
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 trigF2 = (TrigFP32) trig;
 
   u32 SIZEY = OUT_WG / OUT_SIZEX;
@@ -155,11 +155,11 @@ KERNEL(OUT_WG) fftMiddleOut(P(T2) out, CP(T2) in, Trig trig) {
 
 #if NTT_GF31
 
-KERNEL(OUT_WG) fftMiddleOutGF31(P(T2) out, CP(T2) in, Trig trig) {
+KERNEL(OUT_WG) fftMiddleOutGF31(PA(T2) out, CPA(T2) in, Trig trig) {
   GF31 u[MIDDLE];
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 trig31 = (TrigGF31) (trig + DISTMTRIGGF31);
 
   u32 SIZEY = OUT_WG / OUT_SIZEX;
@@ -221,11 +221,11 @@ KERNEL(OUT_WG) fftMiddleOutGF31(P(T2) out, CP(T2) in, Trig trig) {
 
 #if NTT_GF61
 
-KERNEL(OUT_WG) fftMiddleOutGF61(P(T2) out, CP(T2) in, Trig trig) {
+KERNEL(OUT_WG) fftMiddleOutGF61(PA(T2) out, CPA(T2) in, Trig trig) {
   GF61 u[MIDDLE];
 
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 trig61 = (TrigGF61) (trig + DISTMTRIGGF61);
 
   u32 SIZEY = OUT_WG / OUT_SIZEX;
@@ -306,7 +306,7 @@ KERNEL(OUT_WG) fftMiddleOutGF61LoadScalarApple(P(GF61) tmp,
 #if PAD_SIZE != 0
 #error Apple scalar GF61 middle-out requires PAD_SIZE=0
 #endif
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
   const u32 flatGroup = get_group_id(0);
   const u32 k = flatGroup % MIDDLE;
   const u32 g = flatGroup / MIDDLE;
@@ -412,7 +412,7 @@ KERNEL(OUT_WG) fftMiddleOutGF61WriteScalarApple(P(T2) out,
 #if PAD_SIZE != 0
 #error Apple scalar GF61 middle-out requires PAD_SIZE=0
 #endif
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   const u32 flatGroup = get_group_id(0);
   const u32 k = flatGroup % MIDDLE;
   const u32 g = flatGroup / MIDDLE;
@@ -451,7 +451,7 @@ KERNEL(OUT_WG) fftMiddleOutGF61ApplePlaceholder(P(T2) out,
 
 #if FFT_FP64
 
-KERNEL(256) fftMiddleOut(P(T2) out, P(T2) in, Trig trig) {
+KERNEL(256) fftMiddleOut(PA(T2) out, PA(T2) in, Trig trig) {
   assert(out == in);
   T2 u[MIDDLE];
 
@@ -504,12 +504,12 @@ KERNEL(256) fftMiddleOut(P(T2) out, P(T2) in, Trig trig) {
 
 #if FFT_FP32
 
-KERNEL(256) fftMiddleOut(P(T2) out, P(T2) in, Trig trig) {
+KERNEL(256) fftMiddleOut(PA(T2) out, PA(T2) in, Trig trig) {
   assert(out == in);
   F2 u[MIDDLE];
 
-  P(F2) inF2 = (P(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  PA(F2) inF2 = (PA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 trigF2 = (TrigFP32) trig;
 
   u32 g = get_group_id(0);
@@ -564,12 +564,12 @@ KERNEL(256) fftMiddleOut(P(T2) out, P(T2) in, Trig trig) {
 
 #if NTT_GF31
 
-KERNEL(256) fftMiddleOutGF31(P(T2) out, P(T2) in, Trig trig) {
+KERNEL(256) fftMiddleOutGF31(PA(T2) out, PA(T2) in, Trig trig) {
   assert(out == in);
   GF31 u[MIDDLE];
 
-  P(GF31) in31 = (P(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  PA(GF31) in31 = (PA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 trig31 = (TrigGF31) (trig + DISTMTRIGGF31);
 
   u32 g = get_group_id(0);
@@ -618,12 +618,12 @@ KERNEL(256) fftMiddleOutGF31(P(T2) out, P(T2) in, Trig trig) {
 
 #if NTT_GF61
 
-KERNEL(256) fftMiddleOutGF61(P(T2) out, P(T2) in, Trig trig) {
+KERNEL(256) fftMiddleOutGF61(PA(T2) out, PA(T2) in, Trig trig) {
   assert(out == in);
   GF61 u[MIDDLE];
 
-  P(GF61) in61 = (P(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  PA(GF61) in61 = (PA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 trig61 = (TrigGF61) (trig + DISTMTRIGGF61);
 
   u32 g = get_group_id(0);

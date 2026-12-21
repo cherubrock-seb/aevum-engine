@@ -48,7 +48,7 @@ void OVERLOAD pairMul(u32 N, T2 *u, T2 *v, T2 *p, T2 *q, T2 base_squared, bool s
   }
 }
 
-KERNEL(G_H) tailMul(P(T2) out, CP(T2) in, CP(T2) a, Trig smallTrig) {
+KERNEL(G_H) tailMul(PA(T2) out, CPA(T2) in, CP(T2) a, Trig smallTrig) {
   local T2 lds[LDS_BYTES / sizeof(T2)];
 
   T2 u[NH], v[NH];
@@ -163,12 +163,12 @@ void OVERLOAD pairMul(u32 N, F2 *u, F2 *v, F2 *p, F2 *q, F2 base_squared, bool s
   }
 }
 
-KERNEL(G_H) tailMul(P(T2) out, CP(T2) in, CP(T2) a, Trig smallTrig) {
+KERNEL(G_H) tailMul(PA(T2) out, CPA(T2) in, CP(T2) a, Trig smallTrig) {
   local F2 lds[LDS_BYTES / sizeof(F2)];
 
-  CP(F2) inF2 = (CP(F2)) in;
+  CPA(F2) inF2 = (CPA(F2)) in;
   CP(F2) aF2 = (CP(F2)) a;
-  P(F2) outF2 = (P(F2)) out;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
 
   F2 u[NH], v[NH];
@@ -315,12 +315,12 @@ void OVERLOAD pairMul(u32 N, GF31 *u, GF31 *v, GF31 *p, GF31 *q, GF31 base_squar
   }
 }
 
-KERNEL(G_H) tailMulGF31(P(T2) out, CP(T2) in, CP(T2) a, Trig smallTrig) {
+KERNEL(G_H) tailMulGF31(PA(T2) out, CPA(T2) in, CP(T2) a, Trig smallTrig) {
   local GF31 lds[LDS_BYTES / sizeof(GF31)];
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
   CP(GF31) a31 = (CP(GF31)) (a + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTHTRIGGF31);
 
   GF31 u[NH], v[NH];
@@ -457,12 +457,12 @@ void OVERLOAD pairMul(u32 N, GF61 *u, GF61 *v, GF61 *p, GF61 *q, GF61 base_squar
   }
 }
 
-KERNEL(G_H) tailMulGF61(P(T2) out, CP(T2) in, CP(T2) a, Trig smallTrig) {
+KERNEL(G_H) tailMulGF61(PA(T2) out, CPA(T2) in, CP(T2) a, Trig smallTrig) {
   local GF61 lds[LDS_BYTES / sizeof(GF61)];
 
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
   CP(GF61) a61 = (CP(GF61)) (a + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTHTRIGGF61);
 
   GF61 u[NH], v[NH];
@@ -789,7 +789,7 @@ KERNEL(G_H) tailMulGF61PairNormalScalarApple(P(GF61) dst, u32 dstBase,
 }
 
 // Signature-compatible no-op used only for the legacy member on Apple.
-KERNEL(G_H) tailMulGF61ApplePlaceholder(P(T2) out, CP(T2) in,
+KERNEL(G_H) tailMulGF61ApplePlaceholder(PA(T2) out, CPA(T2) in,
                                         CP(T2) a, Trig smallTrig) {
   (void) out;
   (void) in;

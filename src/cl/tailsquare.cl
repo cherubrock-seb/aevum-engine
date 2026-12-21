@@ -70,7 +70,7 @@ void OVERLOAD pairSq(u32 N, T2 *u, T2 *v, T2 base_squared, bool special) {
 #if !SINGLE_KERNEL
 // The kernel tailSquareZero handles the special cases in tailSquare, i.e. the lines 0 and H/2
 // This kernel is launched with 2 workgroups (handling line 0, resp. H/2)
-KERNEL(G_H) tailSquareZero(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareZero(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local T2 lds[LDS_BYTES / sizeof(T2)];
   T2 u[NH];
   u32 H = ND / SMALL_HEIGHT;
@@ -109,7 +109,7 @@ KERNEL(G_H) tailSquareZero(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_A
 
 #if SINGLE_WIDE
 
-KERNEL(G_H) tailSquare(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquare(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local T2 lds[LDS_BYTES / sizeof(T2)];
 
   T2 u[NH], v[NH];
@@ -222,7 +222,7 @@ void OVERLOAD pairSq2_special(T2 *u, T2 base_squared) {
   }
 }
 
-KERNEL(G_H * 2) tailSquare(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H * 2) tailSquare(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local T2 lds[2 * LDS_BYTES / sizeof(T2)];
 
   T2 u[NH];
@@ -360,13 +360,13 @@ void OVERLOAD pairSq(u32 N, F2 *u, F2 *v, F2 base_squared, bool special) {
 #if !SINGLE_KERNEL
 // The kernel tailSquareZero handles the special cases in tailSquare, i.e. the lines 0 and H/2
 // This kernel is launched with 2 workgroups (handling line 0, resp. H/2)
-KERNEL(G_H) tailSquareZero(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareZero(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local F2 lds[LDS_BYTES / sizeof(F2)];
   F2 u[NH];
   u32 H = ND / SMALL_HEIGHT;
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
 
 #if PFA_RADIX
@@ -442,11 +442,11 @@ KERNEL(G_H) tailSquareZero(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_A
 
 #if SINGLE_WIDE
 
-KERNEL(G_H) tailSquare(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquare(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local F2 lds[LDS_BYTES / sizeof(F2)];
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
 
   F2 u[NH], v[NH];
@@ -570,11 +570,11 @@ void OVERLOAD pairSq2_special(F2 *u, F2 base_squared) {
   }
 }
 
-KERNEL(G_H * 2) tailSquare(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H * 2) tailSquare(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local F2 lds[2 * LDS_BYTES / sizeof(F2)];
 
-  CP(F2) inF2 = (CP(F2)) in;
-  P(F2) outF2 = (P(F2)) out;
+  CPA(F2) inF2 = (CPA(F2)) in;
+  PA(F2) outF2 = (PA(F2)) out;
   TrigFP32 smallTrigF2 = (TrigFP32) smallTrig;
 
   F2 u[NH];
@@ -708,11 +708,11 @@ void OVERLOAD pairSq(u32 N, GF31 *u, GF31 *v, GF31 base_squared, bool special) {
 #if !SINGLE_KERNEL
 // The kernel tailSquareZero handles the special cases in tailSquare, i.e. the lines 0 and H/2
 // This kernel is launched with 2 workgroups (handling line 0, resp. H/2)
-KERNEL(G_H) tailSquareZeroGF31(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareZeroGF31(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local GF31 lds[LDS_BYTES / sizeof(GF31)];
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTHTRIGGF31);
 
   GF31 u[NH];
@@ -781,11 +781,11 @@ KERNEL(G_H) tailSquareZeroGF31(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TR
 
 #if SINGLE_WIDE
 
-KERNEL(G_H) tailSquareGF31(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareGF31(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local GF31 lds[LDS_BYTES / sizeof(GF31)];
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTHTRIGGF31);
 
   GF31 u[NH], v[NH];
@@ -894,11 +894,11 @@ void OVERLOAD pairSq2_special(GF31 *u, GF31 base_squared) {
   }
 }
 
-KERNEL(G_H * 2) tailSquareGF31(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H * 2) tailSquareGF31(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local GF31 lds[2 * LDS_BYTES / sizeof(GF31)];
 
-  CP(GF31) in31 = (CP(GF31)) (in + DISTGF31);
-  P(GF31) out31 = (P(GF31)) (out + DISTGF31);
+  CPA(GF31) in31 = (CPA(GF31)) (in + DISTGF31);
+  PA(GF31) out31 = (PA(GF31)) (out + DISTGF31);
   TrigGF31 smallTrig31 = (TrigGF31) (smallTrig + DISTHTRIGGF31);
 
   GF31 u[NH];
@@ -1105,11 +1105,11 @@ void OVERLOAD pairSq(u32 N, GF61 *u, GF61 *v, GF61 base_squared, bool special) {
 #if !SINGLE_KERNEL
 // The kernel tailSquareZero handles the special cases in tailSquare, i.e. the lines 0 and H/2
 // This kernel is launched with 2 workgroups (handling line 0, resp. H/2)
-KERNEL(G_H) tailSquareZeroGF61(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareZeroGF61(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local GF61 lds[LDS_BYTES / sizeof(GF61)];
 
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTHTRIGGF61);
 
   GF61 u[NH];
@@ -1226,7 +1226,7 @@ void appleTailZeroGF61ScratchStore(P(GF61) scratch, GF61 *u, u32 which, u32 me) 
 }
 
 KERNEL(G_H) tailSquareZeroGF61LoadApple(P(GF61) scratch, CP(T2) in) {
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
   const u32 which = get_group_id(0);
   const u32 me = get_local_id(0);
   const u32 H = ND / SMALL_HEIGHT;
@@ -1410,12 +1410,12 @@ static inline u32 appleTailGF61LineIndex(u32 line, u32 slot, u32 me) {
 // Scalar equivalent of one readTailFusedLine iteration for PAD=0.  One
 // workgroup handles one private-vector slot of one normal line and writes it
 // directly into bank zero (the output GF61 plane) in final tail layout.
-KERNEL(G_H) tailSquareGF61LoadScalarApple(P(T2) out, CP(T2) in) {
+KERNEL(G_H) tailSquareGF61LoadScalarApple(PA(T2) out, CPA(T2) in) {
 #if PAD_SIZE != 0
 #error Apple staged GF61 main-tail load requires PAD_SIZE=0
 #endif
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
   const u32 group = get_group_id(0);
   const u32 ordinal = group / NH;
   const u32 slot = group - ordinal * NH;
@@ -1493,7 +1493,7 @@ KERNEL(G_H) tailSquareGF61FftShuffleApple(CP(T2) src, P(T2) dst, u32 f) {
 // is also the exact final fftMiddleOut input layout.
 KERNEL(G_H) tailSquareGF61FftFinalApple(CP(T2) src, P(T2) out) {
   CP(GF61) src61 = (CP(GF61)) (src + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   const u32 line = appleTailGF61NormalLine(get_group_id(0));
   const u32 me = get_local_id(0);
   GF61 u[NH];
@@ -1604,7 +1604,7 @@ KERNEL(G_H) tailSquareGF61LoadStageFusedApple(P(T2) dst, CP(T2) in,
 #error Apple fused GF61 main-tail load requires PAD_SIZE=0
 #endif
   P(GF61) dst61 = (P(GF61)) (dst + DISTGF61);
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTHTRIGGF61);
   const u32 line = appleTailGF61NormalLine(get_group_id(0));
   const u32 me = get_local_id(0);
@@ -1695,7 +1695,7 @@ KERNEL(G_H) tailSquareGF61PairCrossFusedApple(CP(T2) src, P(T2) dst,
 // The stock member is still present in the C++ object for non-Apple builds.
 // On Apple it is initialized with this signature-compatible no-op so Metal is
 // never asked to create the rejected monolithic tailSquareGF61 pipeline.
-KERNEL(G_H) tailSquareGF61ApplePlaceholder(P(T2) out, CP(T2) in, Trig smallTrig) {
+KERNEL(G_H) tailSquareGF61ApplePlaceholder(PA(T2) out, CPA(T2) in, Trig smallTrig) {
   (void) out;
   (void) in;
   (void) smallTrig;
@@ -1705,15 +1705,15 @@ KERNEL(G_H) tailSquareGF61ApplePlaceholder(P(T2) out, CP(T2) in, Trig smallTrig)
 
 #if SINGLE_WIDE
 
-KERNEL(G_H) tailSquareGF61(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H) tailSquareGF61(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
 #if TAIL_GF61_REVERSE16
   local GF61 lds[SMALL_HEIGHT];
 #else
   local GF61 lds[LDS_BYTES / sizeof(GF61)];
 #endif
 
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTHTRIGGF61);
 
   GF61 u[NH], v[NH];
@@ -1822,11 +1822,11 @@ void OVERLOAD pairSq2_special(GF61 *u, GF61 base_squared) {
   }
 }
 
-KERNEL(G_H * 2) tailSquareGF61(P(T2) out, CP(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
+KERNEL(G_H * 2) tailSquareGF61(PA(T2) out, CPA(T2) in, Trig smallTrig AEVUM_PRP_TRIG_ARG) {
   local GF61 lds[2 * LDS_BYTES / sizeof(GF61)];
 
-  CP(GF61) in61 = (CP(GF61)) (in + DISTGF61);
-  P(GF61) out61 = (P(GF61)) (out + DISTGF61);
+  CPA(GF61) in61 = (CPA(GF61)) (in + DISTGF61);
+  PA(GF61) out61 = (PA(GF61)) (out + DISTGF61);
   TrigGF61 smallTrig61 = (TrigGF61) (smallTrig + DISTHTRIGGF61);
 
   GF61 u[NH];
