@@ -722,6 +722,12 @@ test-host: test-proof-background-join
 test-proof-background-join:
 	python3 tests/proof_background_join_source_test.py
 
+# Gpu::loadPRP() rejects an unknown blockSize from the savefile header instead of dividing by zero (source check, no device)
+.PHONY: test-savefile-blocksize
+test-host: test-savefile-blocksize
+test-savefile-blocksize:
+	python3 tests/savefile_blocksize_source_test.py
+
 # isPrimePRP() runs without a ProofSet when the proof power is 0 (source check, no device)
 .PHONY: test-proof-power-zero
 test-host: test-proof-power-zero
